@@ -609,6 +609,14 @@
         ]
       }
     },
+    "matrix": {
+      "0.2.0": {
+        "attaches": [],
+        "features": [
+          "default"
+        ]
+      }
+    },
     "memory": {
       "0.2.0": {
         "attaches": [],
@@ -2678,6 +2686,12 @@
         ]
       }
     },
+    "signal-matrix": {
+      "0.2.0": {
+        "attaches": [],
+        "features": []
+      }
+    },
     "signal-sema": {
       "0.2.0": {
         "attaches": [],
@@ -2863,6 +2877,14 @@
             "name": "datom",
             "vision": "vision:ethos, \"The datom traits are compiled in only where text is spoken\""
           }
+        ]
+      }
+    },
+    "matrix-engine": {
+      "0.20.1": {
+        "attaches": [],
+        "features": [
+          "default"
         ]
       }
     },

@@ -204,6 +204,12 @@
       "0.1.0": "3613d63d0994de7841bcf6f070c83bebb0ddfa5a",
       "0.3.0": "ae7e008700972b7f033de6ba94c36e6c49fc93f8"
     },
+    "matrix": {
+      "0.2.0": "403422674d4dfe6e1f5a20a5b1f327dd3ea53535"
+    },
+    "matrix-engine": {
+      "0.20.1": "0a5146fd3dc91a9c1be0b929cb9a06240babcbb6"
+    },
     "memory": {
       "0.2.0": "e78519c2fc8f213246328bf28f9e38f9a216f76e"
     },
@@ -361,6 +367,9 @@
       "22.0.1": "29992527e8da25b1f659c8827101f2a8b047f313",
       "23.0.0": "6d82783e35393c9037283cbfd9f98053d22e1b46",
       "24.0.0": "97bb3a87b3747e99a244e12f470ef547bce64337"
+    },
+    "signal-matrix": {
+      "0.2.0": "70093dda1bba78aea3c0dc09e1096290beac66ce"
     },
     "signal-orchestrate": {
       "6.0.0": "29bd345925a40786a407454e88e8199b93b8d917"
