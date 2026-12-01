@@ -2219,6 +2219,39 @@
             "vision": "vision:ethos:0, \"The datom traits are compiled in only where text is spoken\""
           }
         ]
+      },
+      "0.2.0": {
+        "sets": [
+          {
+            "attaches": [],
+            "features": [],
+            "name": "plain",
+            "vision": "vision:ethos:0, \"The datom traits are compiled in only where text is spoken\""
+          },
+          {
+            "attaches": [
+              "datom-codec"
+            ],
+            "features": [
+              "datom",
+              "datom-codec",
+              "dep:datom-codec",
+              "listener-library/datom",
+              "meta-signal-listener/datom",
+              "signal-listener/datom"
+            ],
+            "name": "datom",
+            "vision": "vision:ethos:0, \"The datom traits are compiled in only where text is spoken\""
+          }
+        ]
+      }
+    },
+    "matrix": {
+      "0.2.0": {
+        "attaches": [],
+        "features": [
+          "default"
+        ]
       }
     }
   },
