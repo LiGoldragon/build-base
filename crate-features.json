@@ -208,6 +208,16 @@
           "dep:rkyv",
           "rkyv"
         ]
+      },
+      "0.34.2": {
+        "attaches": [
+          "rkyv"
+        ],
+        "features": [
+          "default",
+          "dep:rkyv",
+          "rkyv"
+        ]
       }
     },
     "sema": {

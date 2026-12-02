@@ -183,7 +183,8 @@
       "4.0.1": "b9b6a5b60c0e97ddc78244cfc9e99539619a1e4a"
     },
     "protos": {
-      "0.33.0": "c93b598025984f8a73e70aa18b8e8a6fdfdfdfd8"
+      "0.33.0": "c93b598025984f8a73e70aa18b8e8a6fdfdfdfd8",
+      "0.34.2": "88d3cdb6a59ac7399c81a672e2c469a85e4743cb"
     },
     "sema": {
       "0.1.1": "51d7927c872f0df12791bad8d39a4db6433b01a1"
