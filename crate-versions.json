@@ -198,7 +198,11 @@
     },
     "flow-ethos": {
       "0.54.0": "5c61d66648a17a218147f3ec11dd995847c8303d",
-      "0.54.3": "062ef9e14abbf6552b257e9ce7e1c22f5bc00c27"
+      "0.54.3": "062ef9e14abbf6552b257e9ce7e1c22f5bc00c27",
+      "0.56.2": "ffc667426f0504bd6ab1bddda9a8f74c26c690ad"
+    },
+    "flow-mcp-signal": {
+      "0.1.0": "ffc667426f0504bd6ab1bddda9a8f74c26c690ad"
     },
     "harness-nexus-library": {
       "0.1.0": "3613d63d0994de7841bcf6f070c83bebb0ddfa5a",
@@ -244,6 +248,7 @@
       "0.93.0": "b3794761f8b3f95867fd6db67452580f50d89974",
       "0.104.0": "cdf6a114f9f6c2ab3242cf06f5fe4b6274b9ebfb",
       "0.105.0": "03740b3762dc5ba6535e206c69325f98ee7396b4",
+      "0.109.0": "e7ab5a55ba422d1e4ba8d99e15ffd18fc97cfd83",
       "73.0.3": "5f90d4ccd84391777815247192028b6a094f6759",
       "74.0.0": "41063a9509183e9c319451f4ccc042993bb08945",
       "75.0.0": "e192c0d4338cf3b2381bb37ecb3a177283373db5",
