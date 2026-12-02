@@ -11,10 +11,27 @@
           "protos/rkyv",
           "rkyv"
         ]
+      },
+      "0.34.0": {
+        "attaches": [
+          "rkyv"
+        ],
+        "features": [
+          "default",
+          "dep:rkyv",
+          "protos/rkyv",
+          "rkyv"
+        ]
       }
     },
     "datom-codec-derive": {
       "0.32.3": {
+        "attaches": [],
+        "features": [
+          "default"
+        ]
+      },
+      "0.32.5": {
         "attaches": [],
         "features": [
           "default"
