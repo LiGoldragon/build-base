@@ -224,7 +224,8 @@
       "4.0.3": "b245d111396e3ef509c8c9263f9ee1ab61bda384"
     },
     "meta-signal-orchestrate": {
-      "6.0.0": "c571dd68c27331c13dd8c7ac4579820d625c0a68"
+      "6.0.0": "c571dd68c27331c13dd8c7ac4579820d625c0a68",
+      "6.1.0": "47eae22715b12b6151de9ff18787225b843bac55"
     },
     "nexus": {
       "0.5.0": "69946db066bb70bdbc1fd7dbf5e6c88dcf05c363"
