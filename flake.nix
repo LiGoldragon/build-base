@@ -8,7 +8,7 @@
   };
 
   outputs =
-    { nixpkgs, fenix }:
+    { nixpkgs, fenix, ... }:
     let
       lib = nixpkgs.lib;
       systems = [ "x86_64-linux" "aarch64-linux" ];
