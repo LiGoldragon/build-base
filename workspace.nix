@@ -1,44 +1,4 @@
-# A Cargo workspace built one derivation per crate, from its committed
-# crate2nix Cargo.nix, on one system's build context.
-#
-# packages.<member>  the member's build: its binaries, linking its library
-#                    apart, or its library where it has no binary;
-#                    packages.default  all members not marked test-only in
-#                    their Cargo package metadata.
-# tests.<member>     the member's test build, its test binaries unrun, and
-#                    in target-tmpdir the CARGO_TARGET_TMPDIR they were
-#                    compiled with, which a check creates before it runs them;
-#                    compiled by clippy-driver with lintFlags, so the one
-#                    compilation is the lint gate as well; its test targets
-#                    link the member's library and binaries;
-# checks.<member>    runs the member's test binaries, compiles nothing, or
-#                    the check memberChecks gives in its place;
-# checks.cargo-nix   the committed Cargo.nix is what the base's crate2nix
-#                    generates from the workspace (cargo-nix.nix);
-# checks.<extra>     each check extraChecks returns;
-# checks.default     every check above: green default is the whole gate.
-#
-# cargoNix is the workspace root's Cargo.nix, where `crate2nix generate`
-# writes it; its directory is the workspace source. lintFlags are the flags
-# clippy-driver takes on every test build, `-D warnings` unless given.
-# memberChecks and
-# extraChecks are functions of the system's build context, with `workspace`
-# the imported Cargo.nix, `libraryMembers` its members with a library target,
-# `tests` the members' test builds, `check` the
-# base's check of a member under a feature set, `doc` rustdoc over a
-# member's library under a feature set with rustdoc flags, `binaries` a
-# member's build under a feature set. memberChecks
-# returns, by member name, the check that stands in place of the base's, or
-# null for a member that has no check. extraChecks returns more checks, by
-# names no member, cargo-nix or default has.
-# Every crate is built with the features its Cargo.nix resolves for it, as
-# crate2nix resolves them (crate-builds.nix).
-# `buildRustCrateForPkgsFor { packageId; features; runTests; }`, in the build
-# context and in the result, is the function building the crates of the build
-# of packageId with features, with its dev-dependencies where runTests;
-# `workspace` is the imported Cargo.nix. A member reached through either is
-# its library alone where its library is apart; `binaries`, in the context
-# and in the result, gives its binaries.
+# For usage of the Cargo workspace builder, see README.md.
 context:
 {
   cargoNix,
@@ -75,6 +35,7 @@ let
     name: _: hasLibrary memberCrates.${name}
   ) members;
   identity = import ./crate-identity.nix { inherit lib; };
+  testOnly = import ./test-only-members.nix { inherit pkgs; };
 
   builds = import ./crate-builds.nix context {
     inherit generated;
@@ -120,8 +81,6 @@ let
 
   crateManifest =
     crate: builtins.fromTOML (builtins.readFile ((crate.src.origSrc or crate.src) + "/Cargo.toml"));
-
-  isTestOnly = crate: (crateManifest crate).package.metadata.build-base.test-only or false;
 
   # A member's library is built apart from its binaries and its tests
   # (`apart`): the crate is built with no binary, as a git dependency is, so
@@ -579,7 +538,13 @@ let
   source = dirOf cargoNix;
 
   memberPackages = lib.mapAttrs (name: _: memberBuild name) members;
-  defaultMemberPackages = lib.filterAttrs (name: _: !(isTestOnly memberCrates.${name})) memberPackages;
+  testOnlyMembers = lib.attrNames (
+    lib.filterAttrs (name: crate: testOnly.declared name (crateManifest crate)) memberCrates
+  );
+  defaultPackage = pkgs.symlinkJoin {
+    name = "all-workspace-members";
+    paths = lib.attrValues (removeAttrs memberPackages testOnlyMembers);
+  };
 
   defaultFeatures = [ "default" ];
   tests = lib.mapAttrs (name: _: testBuild name defaultFeatures) members;
@@ -597,18 +562,19 @@ let
     lib.filterAttrs (_: value: value != null) (
       lib.mapAttrs (name: _: check name defaultFeatures) members // repositoryMemberChecks
     );
-  ownChecks = memberCheckSet // {
+  baseChecks = {
     cargo-nix = import ./cargo-nix.nix context { inherit source cargoNix generated; };
+    default-package-closure = testOnly.check {
+      inherit defaultPackage memberPackages;
+      testOnlyLibraries = lib.genAttrs testOnlyMembers (name: members.${name}.build);
+    };
   };
   consumerChecks = extraChecks given;
-  taken = lib.attrNames members ++ [
-    "cargo-nix"
-    "default"
-  ];
+  taken = lib.attrNames members ++ lib.attrNames baseChecks ++ [ "default" ];
   clashes = lib.filter (name: lib.elem name taken) (lib.attrNames consumerChecks);
   checks =
     assert lib.assertMsg (clashes == [ ]) "extraChecks names checks the base already has: ${toString clashes}";
-    ownChecks // consumerChecks;
+    memberCheckSet // baseChecks // consumerChecks;
 in
 {
   inherit tests libraryMembers;
@@ -621,12 +587,7 @@ in
   workspace = generated;
   buildRustCrateForPkgsFor = forBuild builds;
 
-  packages = memberPackages // {
-    default = pkgs.symlinkJoin {
-      name = "all-workspace-members";
-      paths = lib.attrValues defaultMemberPackages;
-    };
-  };
+  packages = memberPackages // { default = defaultPackage; };
 
   checks = checks // {
     default = pkgs.linkFarm "checks" checks;
