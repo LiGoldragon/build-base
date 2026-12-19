@@ -103,7 +103,9 @@ arguments reach the library they link as well.
 `memberChecks` and `extraChecks` are functions of the build context (below),
 its `buildRustCrateForPkgs` replaced by `buildRustCrateForPkgsFor`, the function
 building the crates of one build (below),
-with `workspace`, the imported Cargo.nix, `tests`, each member's test build,
+with `workspace`, the imported Cargo.nix, `libraryMembers`, its
+`workspaceMembers` restricted to members with a library target,
+`tests`, each member's test build,
 `check`, the base's check of a member under a feature set
 (`check "member" [ "default" "feature" ]`), and `doc`, rustdoc over a member's
 library under a feature set with rustdoc flags, its dependencies linked as its
@@ -128,15 +130,23 @@ base.lib.workspaceOutputs {
   cargoNix = ./Cargo.nix;
   memberChecks = { pkgs, tests, ... }: { frozen-contract = null; };
   lintFlags = [ "-D" "warnings" ];
-  extraChecks = { pkgs, toolchain, workspace, tests, doc, ... }: {
+  testOnlyMembers = [ "test-fixtures" ];
+  extraChecks = { pkgs, libraryMembers, doc, ... }: {
     fmt = …;
-    doc = doc "member" [ "default" ] [ "-D" "warnings" ];
+    doc = pkgs.linkFarm "workspace-doc" (
+      pkgs.lib.mapAttrs (name: _: doc name [ "default" ] [ "-D" "warnings" ]) libraryMembers
+    );
   };
 }
 ```
 
-`packages.default` is every member and `checks.default` every check, the
-repository's own included, so a green default is the whole gate.
+`packages.default` joins every member except those named in
+`testOnlyMembers`. The list defaults to empty and does not change individual
+packages, Cargo membership, dependency resolution, member checks or
+`libraryMembers`. A fixture used only through Cargo dev-dependencies can
+therefore inherit workspace settings and be linted, tested and documented
+without being joined into the default package. `checks.default` is every
+check, the repository's own included, so a green default is the whole gate.
 
 A Cargo.nix kept apart from the workspace it was generated from (a pinned
 dependency built per crate) takes the same freshness check from the context:

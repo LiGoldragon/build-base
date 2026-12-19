@@ -3,7 +3,7 @@
 #
 # packages.<member>  the member's build: its binaries, linking its library
 #                    apart, or its library where it has no binary;
-#                    packages.default  all members.
+#                    packages.default  all members except testOnlyMembers.
 # tests.<member>     the member's test build, its test binaries unrun, and
 #                    in target-tmpdir the CARGO_TARGET_TMPDIR they were
 #                    compiled with, which a check creates before it runs them;
@@ -22,7 +22,8 @@
 # clippy-driver takes on every test build, `-D warnings` unless given.
 # memberChecks and
 # extraChecks are functions of the system's build context, with `workspace`
-# the imported Cargo.nix, `tests` the members' test builds, `check` the
+# the imported Cargo.nix, `libraryMembers` its members with a library target,
+# `tests` the members' test builds, `check` the
 # base's check of a member under a feature set, `doc` rustdoc over a
 # member's library under a feature set with rustdoc flags, `binaries` a
 # member's build under a feature set. memberChecks
@@ -40,6 +41,7 @@
 context:
 {
   cargoNix,
+  testOnlyMembers ? [ ],
   lintFlags ? [
     "-D"
     "warnings"
@@ -68,6 +70,9 @@ let
     };
 
   members = generated.workspaceMembers;
+  libraryMembers = lib.filterAttrs (
+    _: member: hasLibrary generated.internal.crates.${member.packageId}
+  ) members;
   identity = import ./crate-identity.nix { inherit lib; };
 
   builds = import ./crate-builds.nix context {
@@ -109,6 +114,9 @@ let
     if apart crate && (crate.crateBin or [ ]) != [ ] then binariesOf crate library else library;
   memberBuild = name: binariesFor name [ "default" ];
 
+  hasLibrary =
+    crate: builtins.pathExists ((crate.src.origSrc or crate.src) + "/${crate.libPath or "src/lib.rs"}");
+
   # A member's library is built apart from its binaries and its tests
   # (`apart`): the crate is built with no binary, as a git dependency is, so
   # the member and the same commit taken as a git dependency are one build,
@@ -121,7 +129,7 @@ let
     && members ? ${crate.crateName}
     && !(crate.procMacro or false)
     && lib.all (type: lib.elem type [ "lib" "rlib" ]) (crate.type or [ "lib" ])
-    && builtins.pathExists ((crate.src.origSrc or crate.src) + "/${crate.libPath or "src/lib.rs"}");
+    && hasLibrary crate;
   # The buildRustCrate arguments that make a library what it is. A build or a
   # test build linking a member's library apart is overridable as a crate
   # build is (`.override { features; dependencies; crateOverrides; … }`), and
@@ -571,7 +579,7 @@ let
   given = removeAttrs context [ "buildRustCrateForPkgs" ] // {
     buildRustCrateForPkgsFor = forBuild builds;
     workspace = generated;
-    inherit tests check doc;
+    inherit tests check doc libraryMembers;
     binaries = binariesFor;
   };
 
@@ -596,7 +604,7 @@ let
     ownChecks // consumerChecks;
 in
 {
-  inherit tests;
+  inherit tests libraryMembers;
   # The member's build under a feature set, its binaries linking its library
   # apart: binaries "member" [ "default" "feature" ].
   binaries = binariesFor;
@@ -609,7 +617,7 @@ in
   packages = memberPackages // {
     default = pkgs.symlinkJoin {
       name = "all-workspace-members";
-      paths = lib.attrValues memberPackages;
+      paths = lib.attrValues (removeAttrs memberPackages testOnlyMembers);
     };
   };
 
