@@ -3,7 +3,8 @@
 #
 # packages.<member>  the member's build: its binaries, linking its library
 #                    apart, or its library where it has no binary;
-#                    packages.default  all members except testOnlyMembers.
+#                    packages.default  all members not marked test-only in
+#                    their Cargo package metadata.
 # tests.<member>     the member's test build, its test binaries unrun, and
 #                    in target-tmpdir the CARGO_TARGET_TMPDIR they were
 #                    compiled with, which a check creates before it runs them;
@@ -41,7 +42,6 @@
 context:
 {
   cargoNix,
-  testOnlyMembers ? [ ],
   lintFlags ? [
     "-D"
     "warnings"
@@ -70,8 +70,9 @@ let
     };
 
   members = generated.workspaceMembers;
+  memberCrates = lib.mapAttrs (_: member: generated.internal.crates.${member.packageId}) members;
   libraryMembers = lib.filterAttrs (
-    _: member: hasLibrary generated.internal.crates.${member.packageId}
+    name: _: hasLibrary memberCrates.${name}
   ) members;
   identity = import ./crate-identity.nix { inherit lib; };
 
@@ -116,6 +117,11 @@ let
 
   hasLibrary =
     crate: builtins.pathExists ((crate.src.origSrc or crate.src) + "/${crate.libPath or "src/lib.rs"}");
+
+  crateManifest =
+    crate: builtins.fromTOML (builtins.readFile ((crate.src.origSrc or crate.src) + "/Cargo.toml"));
+
+  isTestOnly = crate: (crateManifest crate).package.metadata.build-base.test-only or false;
 
   # A member's library is built apart from its binaries and its tests
   # (`apart`): the crate is built with no binary, as a git dependency is, so
@@ -447,7 +453,7 @@ let
   testTargets =
     crate:
     let
-      manifest = builtins.fromTOML (builtins.readFile ((crate.src.origSrc or crate.src) + "/Cargo.toml"));
+      manifest = crateManifest crate;
       targets = map (target: target // { path = target.path or "tests/${target.name}.rs"; }) (
         manifest.test or [ ]
       );
@@ -548,7 +554,7 @@ let
     let
       packageId = members.${name}.packageId;
       crate = generated.internal.crates.${packageId};
-      manifest = builtins.fromTOML (builtins.readFile ((crate.src.origSrc or crate.src) + "/Cargo.toml"));
+      manifest = crateManifest crate;
       root = builtins.fromTOML (builtins.readFile (source + "/Cargo.toml"));
       memberLints = manifest.lints or { };
       lints = if memberLints.workspace or false then root.workspace.lints or { } else memberLints;
@@ -573,6 +579,7 @@ let
   source = dirOf cargoNix;
 
   memberPackages = lib.mapAttrs (name: _: memberBuild name) members;
+  defaultMemberPackages = lib.filterAttrs (name: _: !(isTestOnly memberCrates.${name})) memberPackages;
 
   defaultFeatures = [ "default" ];
   tests = lib.mapAttrs (name: _: testBuild name defaultFeatures) members;
@@ -617,7 +624,7 @@ in
   packages = memberPackages // {
     default = pkgs.symlinkJoin {
       name = "all-workspace-members";
-      paths = lib.attrValues (removeAttrs memberPackages testOnlyMembers);
+      paths = lib.attrValues defaultMemberPackages;
     };
   };
 

@@ -67,25 +67,7 @@
     {
       lib = {
         inherit systems contexts forSystems workspace;
-        # A repository's whole flake output for a Cargo workspace:
-        #   outputs = { base, ... }: base.lib.workspaceOutputs { cargoNix = ./Cargo.nix; };
-        # with its own member checks and its own further checks, which join
-        # checks.default:
-        #   base.lib.workspaceOutputs {
-        #     cargoNix = ./Cargo.nix;
-        #     memberChecks = { pkgs, tests, check, ... }: {
-        #       some-member = check "some-member" [ "default" "a-feature" ];
-        #       untested-member = null;
-        #     };
-        #     lintFlags = [ "-D" "warnings" ];   # clippy-driver's, on every test build
-        #     extraChecks = { pkgs, toolchain, workspace, tests, doc, ... }: {
-        #       fmt = ...;
-        #       doc = doc "some-member" [ "default" ] [ "-D" "warnings" ];
-        #     };
-        #   };
-        # A flake that composes its own outputs takes one system's workspace,
-        # test builds included, from lib.workspace.<system> with the same
-        # arguments.
+        # For workspaceOutputs and lib.workspace.<system> usage, see README.md.
         workspaceOutputs =
           arguments:
           let

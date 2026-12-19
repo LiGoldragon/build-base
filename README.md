@@ -1,5 +1,7 @@
 # build-base
 
+Version: **0.1.0**.
+
 One nixpkgs, one Rust toolchain and one set of crate overrides, taken by every
 repository as its `base` input.
 
@@ -130,7 +132,6 @@ base.lib.workspaceOutputs {
   cargoNix = ./Cargo.nix;
   memberChecks = { pkgs, tests, ... }: { frozen-contract = null; };
   lintFlags = [ "-D" "warnings" ];
-  testOnlyMembers = [ "test-fixtures" ];
   extraChecks = { pkgs, libraryMembers, doc, ... }: {
     fmt = …;
     doc = pkgs.linkFarm "workspace-doc" (
@@ -140,10 +141,17 @@ base.lib.workspaceOutputs {
 }
 ```
 
-`packages.default` joins every member except those named in
-`testOnlyMembers`. The list defaults to empty and does not change individual
-packages, Cargo membership, dependency resolution, member checks or
-`libraryMembers`. A fixture used only through Cargo dev-dependencies can
+`packages.default` joins every member except those that declare themselves
+test-only in their own `Cargo.toml`:
+
+```toml
+[package.metadata.build-base]
+test-only = true
+```
+
+The marker replaces the `testOnlyMembers` flake argument. It does not change
+individual packages, Cargo membership, dependency resolution, member checks
+or `libraryMembers`. A fixture used only through Cargo dev-dependencies can
 therefore inherit workspace settings and be linted, tested and documented
 without being joined into the default package. `checks.default` is every
 check, the repository's own included, so a green default is the whole gate.
