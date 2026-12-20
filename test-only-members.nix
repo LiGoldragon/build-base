@@ -73,9 +73,19 @@ in
           reachedMarkedBuilds (lib.attrValues memberPackages ++ lib.attrValues testOnlyLibraries)
         )
       );
+      markedMemberList = if hasTestOnlyMembers then lib.concatStringsSep ", " markedMembers else "(none)";
+      closureDiagnostics = {
+        markedMembers = "Test-only workspace members: ${markedMemberList}";
+        buildLeakHeader = "packages.default build closure reaches test-only workspace members:";
+        buildLeakLines = lib.concatLists (
+          lib.mapAttrsToList (root: map (crate: "${root} -> ${crate}")) productionLeaks
+        );
+        storeLeakHeader = "packages.default contains outputs of test-only workspace members:";
+      };
+      inherit (closureDiagnostics) buildLeakLines;
     in
     {
-      inherit productionLeaks;
+      inherit closureDiagnostics productionLeaks;
       productionPackages = unmarkedPackages;
 
       checkDefaultClosure =
@@ -84,10 +94,6 @@ in
           # A joined input can be empty and so leave no link or reference in
           # the output. It still belongs to the package join.
           closure = pkgs.closureInfo { rootPaths = [ defaultPackage ] ++ defaultPackage.paths; };
-          marked = if hasTestOnlyMembers then lib.concatStringsSep ", " markedMembers else "(none)";
-          leakLines = lib.concatLists (
-            lib.mapAttrsToList (root: map (crate: "${root} -> ${crate}")) productionLeaks
-          );
         in
         pkgs.runCommand "check-default-package-closure"
           (lib.optionalAttrs hasTestOnlyMembers {
@@ -96,11 +102,11 @@ in
           })
           (
             ''
-              echo ${lib.escapeShellArg "Test-only workspace members: ${marked}"}
+              echo ${lib.escapeShellArg closureDiagnostics.markedMembers}
             ''
-            + lib.optionalString (leakLines != [ ]) ''
-              echo "packages.default build closure reaches test-only workspace members:" >&2
-              printf '%s\n' ${lib.escapeShellArgs leakLines} >&2
+            + lib.optionalString (buildLeakLines != [ ]) ''
+              echo "${closureDiagnostics.buildLeakHeader}" >&2
+              printf '%s\n' ${lib.escapeShellArgs buildLeakLines} >&2
             ''
             + lib.optionalString hasTestOnlyMembers ''
               export LC_ALL=C
@@ -108,12 +114,12 @@ in
               sort -u "$forbiddenPathsPath" > forbidden-paths
               comm -12 closure-paths forbidden-paths > leaked
               if [ -s leaked ]; then
-                echo "packages.default contains outputs of test-only workspace members:" >&2
+                echo "${closureDiagnostics.storeLeakHeader}" >&2
                 cat leaked >&2
                 exit 1
               fi
             ''
-            + (if leakLines == [ ] then ''touch "$out"'' else ''exit 1'')
+            + (if buildLeakLines == [ ] then ''touch "$out"'' else ''exit 1'')
           );
     };
 }

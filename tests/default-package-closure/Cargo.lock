@@ -12,3 +12,7 @@ dependencies = [
 [[package]]
 name = "closure-fixture"
 version = "0.1.0"
+
+[[package]]
+name = "closure-independent"
+version = "0.1.0"

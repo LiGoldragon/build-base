@@ -61,7 +61,9 @@
 
       contexts = lib.genAttrs systems context;
       forSystems = function: lib.genAttrs systems (system: function contexts.${system});
-      # One system's workspace: { packages; tests; checks; devShell; }.
+      # One system's workspace: { packages; tests; checks; devShell; binaries;
+      # libraryMembers; productionLeaks; closureDiagnostics; checkDefaultClosure;
+      # workspace; buildRustCrateForPkgsFor; }.
       workspace = lib.genAttrs systems (system: import ./workspace.nix contexts.${system});
     in
     {

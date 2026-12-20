@@ -1,6 +1,6 @@
 # build-base
 
-Version: **0.1.3**.
+Version: **0.1.4**.
 
 One nixpkgs, one Rust toolchain and one set of crate overrides, taken by every
 repository as its `base` input.
@@ -166,9 +166,11 @@ the build graph leaks, naming each production member and the marked
 crate it reaches. It also checks the default package's Nix store closure
 and joined inputs for marked outputs, even when an input contributes
 no symlinks. It has nothing to inspect when there are no marked members.
-The base's own gate proves the check rejects a leak enabled by the
-fixture's manifest. `checks.default` includes the closure check and every
-other check, including the repository's own.
+The base's own gate proves the check names the root of a manifest-enabled
+leak without blaming an independent member, and reports the marked store
+output when that fixture package is added to the join. `checks.default`
+includes the closure check and every other check, including the
+repository's own.
 
 A Cargo.nix kept apart from the workspace it was generated from (a pinned
 dependency built per crate) takes the same freshness check from the context:
@@ -185,9 +187,15 @@ cargoNixCheck {
 `crate2nix`, `buildRustCrateForPkgs` and `cargoNixCheck` for a flake that needs
 more, and `lib.workspace.<system>`, given the same arguments as
 `workspaceOutputs`, is one system's workspace, `packages`, `tests`, `checks`,
-`devShell`, `binaries`, and `workspace` and `buildRustCrateForPkgsFor`, the
-imported Cargo.nix and, given `{ packageId; features; runTests; }`, the
-function that builds the crates of that build, for a flake that composes its own outputs
+`devShell`, `binaries`, `libraryMembers`, `productionLeaks`,
+`closureDiagnostics`, `checkDefaultClosure`, `workspace` and
+`buildRustCrateForPkgsFor`. `productionLeaks` maps unmarked roots to the
+marked crates they reach; `closureDiagnostics` holds the closure check's
+messages, including the lines rendered from those leaks.
+`checkDefaultClosure` checks a package join against the workspace's own
+marked set. `workspace` is the imported Cargo.nix and
+`buildRustCrateForPkgsFor`, given `{ packageId; features; runTests; }`,
+builds the crates of that build for a flake that composes its own outputs
 (`builtRustCratesWithFeatures { …; buildRustCrateForPkgsFunc = buildRustCrateForPkgsFor { … }; }`);
 a member reached so, or through `workspace.workspaceMembers.<member>.build`,
 is its library alone, and its binaries are `binaries "member" features`; the context's own `buildRustCrateForPkgs`

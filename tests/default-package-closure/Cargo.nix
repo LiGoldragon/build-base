@@ -63,6 +63,16 @@ rec {
       # File a bug if you depend on any for non-debug work!
       debug = internal.debugCrate { inherit packageId; };
     };
+    "closure-independent" = rec {
+      packageId = "closure-independent";
+      build = internal.buildRustCrateWithFeatures {
+        packageId = "closure-independent";
+      };
+
+      # Debug support which might change between releases.
+      # File a bug if you depend on any for non-debug work!
+      debug = internal.debugCrate { inherit packageId; };
+    };
   };
 
 
@@ -126,6 +136,20 @@ rec {
         features = {
         };
         resolvedDefaultFeatures = [ "stamp" ];
+      };
+      "closure-independent" = rec {
+        crateName = "closure-independent";
+        version = "0.1.0";
+        edition = "2021";
+        crateBin = [
+          {
+            name = "closure-independent";
+            path = "src/main.rs";
+            requiredFeatures = [ ];
+          }
+        ];
+        src = lib.cleanSourceWith { filter = sourceFilter;  src = ./independent; };
+
       };
     };
 
