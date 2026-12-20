@@ -93,7 +93,7 @@ rec {
     crates = {
       "closure-consumer" = rec {
         crateName = "closure-consumer";
-        version = "0.1.0";
+        version = "0.1.1";
         edition = "2021";
         crateBin = [
           {
@@ -112,9 +112,10 @@ rec {
           }
         ];
         features = {
+          "default" = [ "link-fixture" ];
           "link-fixture" = [ "dep:closure-fixture" ];
         };
-        resolvedDefaultFeatures = [ "link-fixture" ];
+        resolvedDefaultFeatures = [ "default" "link-fixture" ];
       };
       "closure-fixture" = rec {
         crateName = "closure-fixture";

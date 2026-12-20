@@ -1,10 +1,11 @@
 [package]
 name = "closure-consumer"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 
 [dependencies]
 closure-fixture = { path = "../fixture", optional = true, features = ["stamp"] }
 
 [features]
+default = ["link-fixture"]
 link-fixture = ["dep:closure-fixture"]

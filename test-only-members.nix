@@ -57,9 +57,17 @@ in
       unmarkedPackages = removeAttrs memberPackages markedMembers;
       reachedMarkedBuilds = roots: lib.filter isTestOnly (builds roots);
       # A statically linked library can leave no reference in the store
-      # closure. Refuse marked builds before constructing the package join.
+      # closure. Keep each production root's reached marked crates for the gate.
       productionLeaks =
-        lib.unique (map (build: build.package.crateName) (reachedMarkedBuilds (lib.attrValues unmarkedPackages)));
+        if hasTestOnlyMembers then
+          lib.filterAttrs (_: crates: crates != [ ]) (
+            lib.mapAttrs (
+              _: package:
+              lib.unique (map (build: build.package.crateName) (reachedMarkedBuilds [ package ]))
+            ) unmarkedPackages
+          )
+        else
+          { };
       forbiddenPaths = lib.concatLines (
         lib.concatMap outputs (
           reachedMarkedBuilds (lib.attrValues memberPackages ++ lib.attrValues testOnlyLibraries)
@@ -67,11 +75,8 @@ in
       );
     in
     {
-      productionPackages =
-        assert lib.assertMsg (
-          !hasTestOnlyMembers || productionLeaks == [ ]
-        ) "packages.default build closure reaches test-only workspace members: ${lib.concatStringsSep ", " productionLeaks}";
-        unmarkedPackages;
+      inherit productionLeaks;
+      productionPackages = unmarkedPackages;
 
       checkDefaultClosure =
         defaultPackage:
@@ -80,6 +85,9 @@ in
           # the output. It still belongs to the package join.
           closure = pkgs.closureInfo { rootPaths = [ defaultPackage ] ++ defaultPackage.paths; };
           marked = if hasTestOnlyMembers then lib.concatStringsSep ", " markedMembers else "(none)";
+          leakLines = lib.concatLists (
+            lib.mapAttrsToList (root: map (crate: "${root} -> ${crate}")) productionLeaks
+          );
         in
         pkgs.runCommand "check-default-package-closure"
           (lib.optionalAttrs hasTestOnlyMembers {
@@ -89,6 +97,10 @@ in
           (
             ''
               echo ${lib.escapeShellArg "Test-only workspace members: ${marked}"}
+            ''
+            + lib.optionalString (leakLines != [ ]) ''
+              echo "packages.default build closure reaches test-only workspace members:" >&2
+              printf '%s\n' ${lib.escapeShellArgs leakLines} >&2
             ''
             + lib.optionalString hasTestOnlyMembers ''
               export LC_ALL=C
@@ -101,7 +113,7 @@ in
                 exit 1
               fi
             ''
-            + ''touch "$out"''
+            + (if leakLines == [ ] then ''touch "$out"'' else ''exit 1'')
           );
     };
 }

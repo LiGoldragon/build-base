@@ -577,6 +577,7 @@ let
 in
 {
   inherit tests libraryMembers;
+  inherit (packageClosure) productionLeaks;
   # The member's build under a feature set, its binaries linking its library
   # apart: binaries "member" [ "default" "feature" ].
   binaries = binariesFor;
