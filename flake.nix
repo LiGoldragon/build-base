@@ -84,6 +84,7 @@
       checks = lib.genAttrs systems (system: {
         crate2nix-git-hash = import ./crate2nix-git-hash.nix contexts.${system};
         crate-default-features = import ./crate-default-features-test.nix contexts.${system};
+        default-package-closure = import ./default-package-closure-test.nix contexts.${system};
       });
 
       packages = lib.genAttrs systems (system: {

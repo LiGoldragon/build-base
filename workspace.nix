@@ -538,12 +538,14 @@ let
   source = dirOf cargoNix;
 
   memberPackages = lib.mapAttrs (name: _: memberBuild name) members;
-  testOnlyMembers = lib.attrNames (
-    lib.filterAttrs (name: crate: testOnly.declared name (crateManifest crate)) memberCrates
-  );
+  testOnlyMembers = lib.filterAttrs (name: crate: testOnly.declared name (crateManifest crate)) memberCrates;
+  packageClosure = testOnly.forWorkspace {
+    inherit memberPackages;
+    testOnlyLibraries = lib.mapAttrs (name: _: members.${name}.build) testOnlyMembers;
+  };
   defaultPackage = pkgs.symlinkJoin {
     name = "all-workspace-members";
-    paths = lib.attrValues (removeAttrs memberPackages testOnlyMembers);
+    paths = lib.attrValues packageClosure.productionPackages;
   };
 
   defaultFeatures = [ "default" ];
@@ -564,10 +566,7 @@ let
     );
   baseChecks = {
     cargo-nix = import ./cargo-nix.nix context { inherit source cargoNix generated; };
-    default-package-closure = testOnly.check {
-      inherit defaultPackage memberPackages;
-      testOnlyLibraries = lib.genAttrs testOnlyMembers (name: members.${name}.build);
-    };
+    default-package-closure = packageClosure.checkDefaultClosure defaultPackage;
   };
   consumerChecks = extraChecks given;
   taken = lib.attrNames members ++ lib.attrNames baseChecks ++ [ "default" ];

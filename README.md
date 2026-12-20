@@ -1,6 +1,6 @@
 # build-base
 
-Version: **0.1.1**.
+Version: **0.1.2**.
 
 One nixpkgs, one Rust toolchain and one set of crate overrides, taken by every
 repository as its `base` input.
@@ -107,7 +107,9 @@ its `buildRustCrateForPkgs` replaced by `buildRustCrateForPkgsFor`, the function
 building the crates of one build (below),
 with `workspace`, the imported Cargo.nix, `libraryMembers`, its
 `workspaceMembers` restricted to members with a library target,
-`tests`, each member's test build,
+`tests`, each member's test build (its `target-tmpdir` file gives the
+`CARGO_TARGET_TMPDIR` compiled into the tests; the check creates that
+directory before running them),
 `check`, the base's check of a member under a feature set
 (`check "member" [ "default" "feature" ]`), and `doc`, rustdoc over a member's
 library under a feature set with rustdoc flags, its dependencies linked as its
@@ -155,11 +157,16 @@ settings rather than refusing evaluation. The marker does not change
 individual packages, Cargo membership, dependency resolution, member checks
 or `libraryMembers`. A fixture reached only by Cargo dev-dependencies can
 inherit workspace settings and stay linted, tested and documented.
-`checks.default-package-closure` verifies that the default package's Nix
-store closure and joined inputs contain no output of a marked member,
-even when an input contributes no symlinks. It has nothing to inspect
-when there are no marked members. `checks.default` includes that check
-and every other check, including the repository's own.
+Evaluation of `packages.default` refuses a marked member reached from an
+unmarked member's package through ordinary or build dependencies, even
+when static linking leaves no store reference. Separately,
+`checks.default-package-closure` logs the marked members and verifies
+that the default package's Nix store closure and joined inputs contain no
+output of a marked member, even when an input contributes no symlinks.
+It has nothing to inspect when there are no marked members. The base's
+own gate proves the check rejects a deliberate fixture leak.
+`checks.default` includes the closure check and every other check,
+including the repository's own.
 
 A Cargo.nix kept apart from the workspace it was generated from (a pinned
 dependency built per crate) takes the same freshness check from the context:
