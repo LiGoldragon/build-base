@@ -65,7 +65,7 @@ holding a Cargo.toml, `tests`, `benches`, `examples`, `.beads`, `.github`,
 `rust-toolchain.toml`, `.gitignore` and Markdown are left out; `src/`,
 `build.rs` and every other file stay, for a crate may `include_str!` or its
 build script may read them. A file outside the crate's directory is absent: a
-crate reads none (`include_str!("../ethos/…")` from `src/lib.rs` reads its own
+crate reads none (`include_str!("../logos/…")` from `src/lib.rs` reads its own
 directory). The remaining tree is copied to the store at evaluation
 (`builtins.path`, named for the crate and its version), so its path is decided
 by its content alone: the same crate at two commits that differ only in a
